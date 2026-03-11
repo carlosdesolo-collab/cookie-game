@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cookie Clicker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #2c1810;
+    color: #f5e6d3;
+    min-height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Left panel - cookie area */
+  .cookie-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    position: relative;
+  }
+
+  .score-display {
+    text-align: center;
+  }
+
+  .score-display h1 {
+    font-size: 3rem;
+    color: #f0c060;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+
+  .score-display .per-second {
+    font-size: 1rem;
+    color: #c9a06a;
+    margin-top: 4px;
+  }
+
+  .cookie-btn {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: radial-gradient(circle at 35% 35%, #d4944c, #a0622e 60%, #7a4420);
+    box-shadow:
+      0 8px 30px rgba(0,0,0,0.6),
+      inset 0 -4px 12px rgba(0,0,0,0.3),
+      inset 0 4px 12px rgba(255,220,160,0.2);
+    position: relative;
+    transition: transform 0.08s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .cookie-btn:active {
+    transform: scale(0.95);
+  }
+
+  .cookie-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Chocolate chips on the cookie */
+  .chip {
+    position: absolute;
+    width: 22px;
+    height: 18px;
+    background: radial-gradient(circle at 40% 40%, #5a3520, #2e1a0e);
+    border-radius: 50%;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.1);
+  }
+
+  .chip:nth-child(1) { top: 25%; left: 30%; transform: rotate(15deg); }
+  .chip:nth-child(2) { top: 20%; left: 58%; width: 18px; height: 15px; transform: rotate(-20deg); }
+  .chip:nth-child(3) { top: 45%; left: 22%; width: 20px; height: 16px; transform: rotate(40deg); }
+  .chip:nth-child(4) { top: 50%; left: 55%; transform: rotate(-10deg); }
+  .chip:nth-child(5) { top: 65%; left: 38%; width: 19px; height: 16px; transform: rotate(25deg); }
+  .chip:nth-child(6) { top: 35%; left: 45%; width: 16px; height: 14px; transform: rotate(-35deg); }
+  .chip:nth-child(7) { top: 70%; left: 58%; width: 17px; height: 14px; transform: rotate(10deg); }
+
+  /* Floating +1 text */
+  .float-text {
+    position: absolute;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #f0c060;
+    pointer-events: none;
+    animation: floatUp 1s ease-out forwards;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-120px) scale(1.3); }
+  }
+
+  /* Right panel - shop */
+  .shop-panel {
+    width: 380px;
+    background: #3d2517;
+    border-left: 3px solid #5a3a28;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shop-header {
+    text-align: center;
+    padding: 20px;
+    font-size: 1.5rem;
+    color: #f0c060;
+    border-bottom: 2px solid #5a3a28;
+    font-weight: bold;
+  }
+
+  .upgrade-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid #5a3a28;
+    cursor: pointer;
+    transition: background 0.15s;
+    gap: 14px;
+  }
+
+  .upgrade-item:hover:not(.locked) {
+    background: #4d3020;
+  }
+
+  .upgrade-item.locked {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .upgrade-icon {
+    font-size: 2rem;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2c1810;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  .upgrade-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .upgrade-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #f5e6d3;
+  }
+
+  .upgrade-desc {
+    font-size: 0.8rem;
+    color: #a08060;
+    margin-top: 2px;
+  }
+
+  .upgrade-cost {
+    font-size: 0.9rem;
+    color: #f0c060;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .upgrade-count {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #c9a06a;
+    width: 36px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  /* Milestone banners */
+  .milestone {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: linear-gradient(135deg, #f0c060, #d4944c);
+    color: #2c1810;
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    opacity: 0;
+    pointer-events: none;
+    animation: milestoneIn 2.5s ease forwards;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  @keyframes milestoneIn {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+    15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    75% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+  }
+
+  /* Particle burst on click */
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #f0c060;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: particleBurst 0.6s ease-out forwards;
+  }
+
+  @keyframes particleBurst {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+  }
+
+  /* Golden cookie */
+  .golden-cookie {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe066, #f0a030 60%, #c07010);
+    box-shadow: 0 0 20px #f0c060, 0 0 40px rgba(240,192,96,0.4);
+    cursor: pointer;
+    animation: goldenPulse 1s ease-in-out infinite alternate, goldenFloat 4s ease-in-out infinite;
+    z-index: 50;
+  }
+
+  @keyframes goldenPulse {
+    0% { filter: brightness(1); }
+    100% { filter: brightness(1.3); }
+  }
+
+  @keyframes goldenFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+
+  /* Scrollbar */
+  .shop-panel::-webkit-scrollbar { width: 8px; }
+  .shop-panel::-webkit-scrollbar-track { background: #2c1810; }
+  .shop-panel::-webkit-scrollbar-thumb { background: #5a3a28; border-radius: 4px; }
+
+  @media (max-width: 700px) {
+    body { flex-direction: column; }
+    .shop-panel { width: 100%; border-left: none; border-top: 3px solid #5a3a28; max-height: 45vh; }
+    .cookie-btn { width: 200px; height: 200px; }
+    .score-display h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cookie-panel" id="cookiePanel">
+  <div class="score-display">
+    <h1 id="scoreText">0 cookies</h1>
+    <div class="per-second" id="cpsText">per second: 0</div>
+  </div>
+  <button class="cookie-btn" id="cookieBtn">
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+    <div class="chip"></div>
+  </button>
+</div>
+
+<div class="shop-panel">
+  <div class="shop-header">Shop</div>
+  <div id="shopList"></div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  let cookies = 0;
+  let cookiesAllTime = 0;
+  let clickPower = 1;
+  let cps = 0; // cookies per second
+
+  const upgrades = [
+    { id: "cursor",     name: "Auto Cursor",    icon: "\u{1F5B1}\uFE0F", desc: "Clicks for you",           baseCost: 15,     cps: 0.1,   owned: 0 },
+    { id: "grandma",    name: "Grandma",         icon: "\u{1F475}",       desc: "Bakes cookies with love",  baseCost: 100,    cps: 1,     owned: 0 },
+    { id: "farm",       name: "Cookie Farm",     icon: "\u{1F33E}",       desc: "Grows cookie plants",      baseCost: 1100,   cps: 8,     owned: 0 },
+    { id: "mine",       name: "Cookie Mine",     icon: "\u{26CF}\uFE0F",  desc: "Mines cookie dough ore",   baseCost: 12000,  cps: 47,    owned: 0 },
+    { id: "factory",    name: "Cookie Factory",  icon: "\u{1F3ED}",       desc: "Mass-produces cookies",    baseCost: 130000, cps: 260,   owned: 0 },
+    { id: "bank",       name: "Cookie Bank",     icon: "\u{1F3E6}",       desc: "Generates cookie interest",baseCost: 1400000,cps: 1400,  owned: 0 },
+    { id: "temple",     name: "Cookie Temple",   icon: "\u{1F3DB}\uFE0F", desc: "Prays for more cookies",   baseCost: 20000000,cps: 7800, owned: 0 },
+  ];
+
+  /* Cost scales by 1.15x per unit owned -- standard cookie clicker formula */
+  const COST_SCALE = 1.15;
+
+  function getCost(upgrade) {
+    return Math.floor(upgrade.baseCost * Math.pow(COST_SCALE, upgrade.owned));
+  }
+
+  const milestones = [100, 1000, 10000, 100000, 1000000, 10000000, 100000000];
+  let nextMilestoneIdx = 0;
+
+  // --- DOM refs ---
+  const scoreText = document.getElementById("scoreText");
+  const cpsText = document.getElementById("cpsText");
+  const shopList = document.getElementById("shopList");
+  const cookieBtn = document.getElementById("cookieBtn");
+  const cookiePanel = document.getElementById("cookiePanel");
+
+  // --- Formatting ---
+  function fmt(n) {
+    if (n >= 1e12) return (n / 1e12).toFixed(1) + " trillion";
+    if (n >= 1e9)  return (n / 1e9).toFixed(1) + " billion";
+    if (n >= 1e6)  return (n / 1e6).toFixed(1) + " million";
+    if (n >= 1e3 && n < 1e4) return n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (n >= 1e4)  return (n / 1e3).toFixed(1) + "k";
+    if (Number.isInteger(n)) return n.toString();
+    return n.toFixed(1);
+  }
+
+  // --- Render ---
+  function updateScore() {
+    scoreText.textContent = fmt(Math.floor(cookies)) + " cookie" + (Math.floor(cookies) === 1 ? "" : "s");
+    cpsText.textContent = "per second: " + fmt(cps);
+    document.title = fmt(Math.floor(cookies)) + " cookies | Cookie Clicker";
+  }
+
+  function renderShop() {
+    shopList.innerHTML = "";
+    upgrades.forEach(function(u) {
+      const cost = getCost(u);
+      const canAfford = cookies >= cost;
+      const div = document.createElement("div");
+      div.className = "upgrade-item" + (canAfford ? "" : " locked");
+      div.innerHTML =
+        '<div class="upgrade-icon">' + u.icon + '</div>' +
+        '<div class="upgrade-info">' +
+          '<div class="upgrade-name">' + u.name + '</div>' +
+          '<div class="upgrade-desc">' + u.desc + ' (+' + fmt(u.cps) + '/s)</div>' +
+          '<div class="upgrade-cost">' + fmt(cost) + ' cookies</div>' +
+        '</div>' +
+        '<div class="upgrade-count">' + u.owned + '</div>';
+      div.addEventListener("click", function() { buyUpgrade(u); });
+      shopList.appendChild(div);
+    });
+  }
+
+  function buyUpgrade(u) {
+    const cost = getCost(u);
+    if (cookies < cost) return;
+    cookies -= cost;
+    u.owned++;
+    recalcCps();
+    updateScore();
+    renderShop();
+  }
+
+  function recalcCps() {
+    cps = 0;
+    upgrades.forEach(function(u) {
+      cps += u.cps * u.owned;
+    });
+  }
+
+  // --- Click handling ---
+  cookieBtn.addEventListener("click", function(e) {
+    cookies += clickPower;
+    cookiesAllTime += clickPower;
+    updateScore();
+    renderShop();
+    spawnFloatText(e);
+    spawnParticles(e);
+    checkMilestones();
+  });
+
+  function spawnFloatText(e) {
+    const rect = cookiePanel.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "float-text";
+    el.textContent = "+" + clickPower;
+    el.style.left = (e.clientX - rect.left - 10) + "px";
+    el.style.top = (e.clientY - rect.top - 10) + "px";
+    cookiePanel.appendChild(el);
+    setTimeout(function() { el.remove(); }, 1000);
+  }
+
+  function spawnParticles(e) {
+    const rect = cookiePanel.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      const p = document.createElement("div");
+      p.className = "particle";
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 40 + Math.random() * 60;
+      p.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      p.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+      p.style.left = (e.clientX - rect.left) + "px";
+      p.style.top = (e.clientY - rect.top) + "px";
+      cookiePanel.appendChild(p);
+      setTimeout(function() { p.remove(); }, 600);
+    }
+  }
+
+  // --- Milestones ---
+  function checkMilestones() {
+    if (nextMilestoneIdx < milestones.length && cookiesAllTime >= milestones[nextMilestoneIdx]) {
+      showMilestone("You reached " + fmt(milestones[nextMilestoneIdx]) + " cookies!");
+      nextMilestoneIdx++;
+      /* Milestone reward: +1 click power per milestone */
+      clickPower++;
+    }
+  }
+
+  function showMilestone(msg) {
+    const el = document.createElement("div");
+    el.className = "milestone";
+    el.textContent = msg + " (click power +" + 1 + ")";
+    document.body.appendChild(el);
+    setTimeout(function() { el.remove(); }, 2600);
+  }
+
+  // --- Golden cookie (bonus event) ---
+  function spawnGoldenCookie() {
+    const el = document.createElement("div");
+    el.className = "golden-cookie";
+    const panelRect = cookiePanel.getBoundingClientRect();
+    el.style.left = (40 + Math.random() * (panelRect.width - 100)) + "px";
+    el.style.top = (40 + Math.random() * (panelRect.height - 100)) + "px";
+    el.addEventListener("click", function() {
+      /* Golden cookie gives 10x current CPS or 13 cookies, whichever is greater */
+      const bonus = Math.max(Math.floor(cps * 10), 13);
+      cookies += bonus;
+      cookiesAllTime += bonus;
+      showMilestone("Golden cookie! +" + fmt(bonus) + " cookies!");
+      el.remove();
+      updateScore();
+      renderShop();
+    });
+    cookiePanel.appendChild(el);
+    /* Disappears after 8 seconds if not clicked */
+    setTimeout(function() { el.remove(); }, 8000); // 8s -- long enough to notice, short enough to create urgency
+  }
+
+  /* Golden cookies appear every 30-90 seconds */
+  function scheduleGolden() {
+    const delay = 30000 + Math.random() * 60000; // 30-90s range for variety without being annoying
+    setTimeout(function() {
+      spawnGoldenCookie();
+      scheduleGolden();
+    }, delay);
+  }
+  scheduleGolden();
+
+  // --- Game loop (CPS ticking) ---
+  const TICK_MS = 50; // 50ms tick -- smooth counter updates at 20fps
+  setInterval(function() {
+    if (cps > 0) {
+      const gain = cps * (TICK_MS / 1000);
+      cookies += gain;
+      cookiesAllTime += gain;
+      updateScore();
+      checkMilestones();
+    }
+    renderShop(); // Re-render so locked states update as cookies accumulate
+  }, TICK_MS);
+
+  // --- Save/load with localStorage ---
+  const SAVE_KEY = "cookieGameSave";
+
+  function save() {
+    const data = {
+      cookies: cookies,
+      cookiesAllTime: cookiesAllTime,
+      clickPower: clickPower,
+      nextMilestoneIdx: nextMilestoneIdx,
+      upgrades: upgrades.map(function(u) { return { id: u.id, owned: u.owned }; })
+    };
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch(e) { /* silent */ }
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      cookies = data.cookies || 0;
+      cookiesAllTime = data.cookiesAllTime || 0;
+      clickPower = data.clickPower || 1;
+      nextMilestoneIdx = data.nextMilestoneIdx || 0;
+      if (data.upgrades) {
+        data.upgrades.forEach(function(saved) {
+          const u = upgrades.find(function(x) { return x.id === saved.id; });
+          if (u) u.owned = saved.owned;
+        });
+      }
+      recalcCps();
+    } catch(e) { /* silent */ }
+  }
+
+  setInterval(save, 10000); // Auto-save every 10 seconds -- frequent enough to avoid progress loss
+  window.addEventListener("beforeunload", save);
+
+  // --- Init ---
+  load();
+  updateScore();
+  renderShop();
+
+})();
+</script>
+</body>
+</html>
